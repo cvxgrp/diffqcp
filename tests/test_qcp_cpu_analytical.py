@@ -154,4 +154,6 @@ def test_least_squares_cpu(getkey):
         print("true result shape: ", jnp.shape(true_result))
         print("dx shape: ", jnp.shape(dx[m:]))
 
-        assert jnp.allclose(true_result, dx[m:], atol=1e-8)
+        # The solver stops at rtol=atol=1e-8, so 1e-8 here is at its accuracy floor and
+        # fails on some platforms.
+        assert jnp.allclose(true_result, dx[m:], atol=1e-7)

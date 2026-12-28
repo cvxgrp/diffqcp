@@ -148,7 +148,7 @@ code immediately found real bugs:
   kink at 0. Samples are now kept >= 1e-3 from zero.
 - `tests/test_diffcp_oracle.py`: JVP and VJP vs. diffcp (`dense` mode, SCS at
   eps=1e-10) on LP, SOCPs, two SDPs and an exp-cone problem, plus an
-  optimality guard. Exp and portfolio are strict-xfail: an *exact* solve of
+  optimality guard. Exp and portfolio are xfail: an *exact* solve of
   diffqcp's system matches diffcp/FD to ~1e-8, but LSMR at the hard-coded
   1e-8 tolerances stops 1e-4..1e-3 short. Wave 5 removes the xfails.
 

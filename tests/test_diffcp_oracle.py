@@ -133,7 +133,8 @@ def _rel(actual: np.ndarray, expected: np.ndarray) -> float:
 
 def _params():
     for name in PROBLEMS:
-        marks = [pytest.mark.xfail(strict=True, reason=XFAIL_LSMR[name])] if name in XFAIL_LSMR else []
+        # Not strict: whether LSMR lands within RTOL at its 1e-8 tolerance depends on the platform.
+        marks = [pytest.mark.xfail(strict=False, reason=XFAIL_LSMR[name])] if name in XFAIL_LSMR else []
         yield pytest.param(name, id=name, marks=marks)
 
 

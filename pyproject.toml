@@ -19,7 +19,9 @@ dependencies = [
     "equinox>=0.12.2",
     "jax>=0.7.2",
     "jaxtyping>=0.3.2",
-    "lineax>=0.1.0",
+    # lineax 0.1.1 needs structure queries (e.g. `is_positive_semidefinite`) registered
+    # for every custom operator, which diffqcp does not do yet: every solve raises.
+    "lineax>=0.1.0,<0.1.1",
     "numpy>=2.3.1",
     "scipy>=1.15.3",
 ]

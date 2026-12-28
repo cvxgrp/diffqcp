@@ -1,0 +1,240 @@
+[
+ {
+  "t": 0,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 23.600987023621137,
+  "cond_Fbar": 20.84037270360547,
+  "cond_K": 140.10691572254524,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 1.2842685518863837e-12
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 1.6587837603185888e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.7817532458635252e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 1.131111763751066e-15
+   },
+   "diffcp-lsqr": {
+    "grad_err": 1.5897249579906976e-07,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 9.157923561249775e-09,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "grad_err": 4.0633309632782485e-07,
+    "forward_err": 3.2368540436625007e-07
+   }
+  }
+ },
+ {
+  "t": 1,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 119.23223073279497,
+  "cond_Fbar": 96.70762393175767,
+  "cond_K": 597.4447886564452,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 7.674558248880013e-11
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 3.439150234540364e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.1548608839811005e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 2.0637047632570713e-15
+   },
+   "diffcp-lsqr": {
+    "grad_err": 1.451937745163115e-06,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 3.243331721007134e-08,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "grad_err": 5.376956528939099e-07,
+    "forward_err": 1.3815131939224936e-06
+   }
+  }
+ },
+ {
+  "t": 2,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 1119.873409903551,
+  "cond_Fbar": 919.990067338899,
+  "cond_K": 5454.39012338783,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 6.45950785385821e-11
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.548039905870291e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 2.1618521612563674e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 2.117173158449436e-15
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.002075624580992715,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 4.764212310863862e-10,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "grad_err": 1.2766278278421297e-06,
+    "forward_err": 1.3426927512223749e-06
+   }
+  }
+ },
+ {
+  "t": 3,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 10980.875413705173,
+  "cond_Fbar": 9149.241743658953,
+  "cond_K": 53295.01646485762,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 1.9757896194557533e-08
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.068347741571912e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 2.361112695919818e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 1.7140522474579924e-14
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.20063132771326767,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 5.7232207181604224e-08,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "grad_err": 4.198129918236998e-05,
+    "forward_err": 8.598786990449827e-07
+   }
+  }
+ },
+ {
+  "t": 4,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 108829.30719045587,
+  "cond_Fbar": 91373.92641649567,
+  "cond_K": 527902.1757656743,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 3.768986537279633e-07
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 1.7022514325482496e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.42588827588785e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 1.5628781252534504e-13
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.5624416196569184,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 2.4430318454955185e-06,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "grad_err": 0.0027891276225148844,
+    "forward_err": 9.422884949213055e-07
+   }
+  }
+ },
+ {
+  "t": 5,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 1083082.1232246712,
+  "cond_Fbar": 913338.4211930075,
+  "cond_K": 5252952.241011239,
+  "methods": {
+   "diffqcp-lsmr": {
+    "error": "ValueError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):"
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.1673985053287092e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.126662089504916e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 6.588935960434335e-13
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.9036724387020592,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 4.365862271601586e-06,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "grad_err": 0.14991621577562758,
+    "forward_err": 2.174523329547699e-07
+   }
+  }
+ },
+ {
+  "t": 6,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 10800533.654015312,
+  "cond_Fbar": 9131697.568459325,
+  "cond_K": 52379056.56942542,
+  "methods": {
+   "diffqcp-lsmr": {
+    "error": "ValueError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):"
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.5738921853788174e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 3.146479249519239e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 5.49579188732884e-12
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.9745727685222954,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 0.00010318628476691537,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "grad_err": 0.7541523442143432,
+    "forward_err": 3.0634423051164334e-07
+   }
+  }
+ }
+]

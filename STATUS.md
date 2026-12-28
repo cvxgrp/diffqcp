@@ -47,8 +47,8 @@ batching contract + tests.
 - Release: the PSD, power-cone and `vjp`-default fixes affect cvxpylayers
   users, so a patch release of `diffqcp` may be worth it soon.
 
-**Not verified here (no GPU):** the nvmath/cuDSS path (now factors the
-augmented system) and GPU execution in general.
+**GPU:** verified on a rented A100 on 2026-12-28, including the nvmath/cuDSS
+path (now factors the augmented system); results in `docs/ROADMAP.md`, Q10.
 
 ## Goal
 
@@ -323,7 +323,7 @@ deprecated.
   residual and fall back to SVD least squares. A residual check alone is not
   enough: LU on a singular but consistent system returns a valid but
   non-minimum-norm solution.
-- nvmath path (untested here, no GPU) now factors the dense augmented
+- nvmath path (since verified on a GPU, `docs/ROADMAP.md` Q10) now factors the dense augmented
   system instead of F; also fixed its all-zero shortcut, which returned a
   bare vector instead of the output tuple.
 - Zero-RHS shortcut is now an exact `== 0` test (was `allclose(., 0)`,

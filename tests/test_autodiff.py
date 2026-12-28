@@ -41,8 +41,10 @@ def test_grad_matches_vjp(prob_data):
 
     grads = jax.grad(loss)(data)
     dP, dA, dq, db = _build_host_qcp(prob_data).vjp(cx, cy, cs)
+    # Same formula through two code paths, each with its own LSMR solve: they agree to rounding on the CPU
+    # but only to ~1e-10 on a GPU (1.4e-10 seen on an A100), so leave some margin.
     for g, e in zip(grads, (dP.data, dA.data, dq, db), strict=True):
-        np.testing.assert_allclose(np.asarray(g), np.asarray(e), rtol=1e-10, atol=1e-12)
+        np.testing.assert_allclose(np.asarray(g), np.asarray(e), rtol=1e-8, atol=1e-10)
 
 
 def _make_solve(pd, structure_rows_cols):

@@ -1,0 +1,233 @@
+[
+ {
+  "t": 0,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 23.600987023621137,
+  "cond_Fbar": 20.84037270360547,
+  "cond_K": 140.10691572254524,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 4.7194297947962816e-12
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 1.3288421983325272e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.6873037640741726e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 3.232769140432876e-14
+   },
+   "diffcp-lsqr": {
+    "grad_err": 1.5897249579906976e-07,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 9.157923561249775e-09,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "error": "JaxRuntimeError: NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform CUDA (canonical cuda)"
+   }
+  }
+ },
+ {
+  "t": 1,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 119.23223073279497,
+  "cond_Fbar": 96.70762393175767,
+  "cond_K": 597.4447886564452,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 4.980834595521341e-11
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.366671692763693e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.2742178059946352e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 1.6919403206439123e-14
+   },
+   "diffcp-lsqr": {
+    "grad_err": 1.451937745163115e-06,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 3.243331721007134e-08,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "error": "JaxRuntimeError: NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform CUDA (canonical cuda)"
+   }
+  }
+ },
+ {
+  "t": 2,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 1119.873409903551,
+  "cond_Fbar": 919.990067338899,
+  "cond_K": 5454.39012338783,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 1.4190972459496478e-10
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.029843230265843e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 2.229045893202408e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 5.925739914093595e-14
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.002075624580992715,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 4.764212310863862e-10,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "error": "JaxRuntimeError: NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform CUDA (canonical cuda)"
+   }
+  }
+ },
+ {
+  "t": 3,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 10980.875413705173,
+  "cond_Fbar": 9149.241743658953,
+  "cond_K": 53295.01646485762,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 2.8571344586247502e-08
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.9759235932751333e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.01078529736466e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 3.3517841618460847e-13
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.20063132771326767,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 5.7232207181604224e-08,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "error": "JaxRuntimeError: NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform CUDA (canonical cuda)"
+   }
+  }
+ },
+ {
+  "t": 4,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 108829.30719045587,
+  "cond_Fbar": 91373.92641649567,
+  "cond_K": 527902.1757656743,
+  "methods": {
+   "diffqcp-lsmr": {
+    "grad_err": 3.5412014072460146e-08
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 1.3314100023054165e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 1.2189964627634202e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 3.825529998498012e-12
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.5624416196569184,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 2.4430318454955185e-06,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "error": "JaxRuntimeError: NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform CUDA (canonical cuda)"
+   }
+  }
+ },
+ {
+  "t": 5,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 1083082.1232246712,
+  "cond_Fbar": 913338.4211930075,
+  "cond_K": 5252952.241011239,
+  "methods": {
+   "diffqcp-lsmr": {
+    "error": "ValueError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):"
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 1.6119156421891545e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 8.263288044664992e-17
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 3.01332265149531e-11
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.9036724387020592,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 4.365862271601586e-06,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "error": "JaxRuntimeError: NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform CUDA (canonical cuda)"
+   }
+  }
+ },
+ {
+  "t": 6,
+  "N": 52,
+  "clarabel_status": "Solved",
+  "cond_Fp": 10800533.654015312,
+  "cond_Fbar": 9131697.568459325,
+  "cond_K": 52379056.56942542,
+  "methods": {
+   "diffqcp-lsmr": {
+    "error": "ValueError: INTERNAL: CpuCallback error calling callback: Traceback (most recent call last):"
+   },
+   "diffqcp-augmented-lu": {
+    "grad_err": 2.579639994249923e-15
+   },
+   "diffqcp-reduced-lu": {
+    "grad_err": 2.9683219387996077e-16
+   },
+   "svd (dense lstsq)": {
+    "grad_err": 1.2502755485957678e-09
+   },
+   "diffcp-lsqr": {
+    "grad_err": 0.9745727685222954,
+    "forward_err": 0.0
+   },
+   "diffcp-dense": {
+    "grad_err": 0.00010318628476691537,
+    "forward_err": 0.0
+   },
+   "moreau": {
+    "error": "JaxRuntimeError: NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform CUDA (canonical cuda)"
+   }
+  }
+ }
+]

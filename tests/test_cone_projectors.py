@@ -1,4 +1,4 @@
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 
 import cvxpy as cvx
 import equinox as eqx
@@ -13,13 +13,26 @@ from diffqcp.cones.exp import ExponentialConeProjector, in_exp, in_exp_dual
 from .helpers import tree_allclose
 
 
+def _push_off_soc_boundary(x, soc_dims: Sequence[int], margin: float = 1e-3):
+    """Move each cone's `t` so that `|t|` is at least `margin` from `||z||`."""
+    start = x.shape[-1] - sum(soc_dims)
+    for dim in soc_dims:
+        t = x[..., start]
+        gap = jnp.abs(t) - jnp.linalg.norm(x[..., start + 1:start + dim], axis=-1)
+        x = x.at[..., start].add(margin * jnp.sign(t) * jnp.sign(gap))
+        start += dim
+    return x
+
+
 def _test_dproj_finite_diffs(
-    projection_func: Callable, key_func, dim: int, num_batches: int = 0, min_abs: float = 0.0
+    projection_func: Callable, key_func, dim: int, num_batches: int = 0, min_abs: float = 0.0,
+    soc_dims: Sequence[int] = ()
 ):
     """FD check of `dproj`. `min_abs` pushes every entry of `x` at least that far
     from zero, for cones whose kink is at a coordinate equal to zero (nonnegative
     orthant): with a 1e-5 step, an entry within ~1e-5 of zero makes the step
-    cross the kink and the check fail spuriously."""
+    cross the kink and the check fail spuriously. `soc_dims` does the same for
+    second-order cones laid out at the end of `x`, whose kink is `|t| = ||z||`."""
     if num_batches > 0:
         x = jr.normal(key_func(), (num_batches, dim))
         dx = jr.normal(key_func(), (num_batches, dim))
@@ -32,6 +45,7 @@ def _test_dproj_finite_diffs(
         dx = jr.normal(key_func(), dim)
         _projector = jit(projection_func)
     x = x + min_abs * jnp.sign(x)
+    x = _push_off_soc_boundary(x, soc_dims)
 
     dx = 1e-5 * dx
 
@@ -120,7 +134,7 @@ def test_soc_private_projector(getkey):
 
         proj_x, _ = soc_projector(x_jnp)
         assert tree_allclose(proj_x, proj_x_solver)
-        _test_dproj_finite_diffs(soc_projector, getkey, dim=n, num_batches=0)
+        _test_dproj_finite_diffs(soc_projector, getkey, dim=n, num_batches=0, soc_dims=[n])
 
         # --- batched ---
         x_jnp = jr.normal(getkey(), (num_batches, n))
@@ -130,7 +144,7 @@ def test_soc_private_projector(getkey):
             proj_x_solver = jnp.array(_proj_soc_via_cvxpy(x_np[i, :]))
             assert tree_allclose(proj_x[i, :], proj_x_solver)
 
-        _test_dproj_finite_diffs(_soc_projector, getkey, dim=n, num_batches=num_batches)
+        _test_dproj_finite_diffs(_soc_projector, getkey, dim=n, num_batches=num_batches, soc_dims=[n])
 
 
 def _test_soc_projector(dims, num_batches, keyfunc):
@@ -153,7 +167,7 @@ def _test_soc_projector(dims, num_batches, keyfunc):
         proj_x_solver = jnp.concatenate(solns)
         proj_x, _ = soc_projector(x_jnp)
         assert tree_allclose(proj_x, proj_x_solver)
-        _test_dproj_finite_diffs(soc_projector, keyfunc, dim=total_dim, num_batches=0)
+        _test_dproj_finite_diffs(soc_projector, keyfunc, dim=total_dim, num_batches=0, soc_dims=dims)
 
         # --- batched ---
         x_jnp = jr.normal(keyfunc(), (num_batches, total_dim))
@@ -169,7 +183,7 @@ def _test_soc_projector(dims, num_batches, keyfunc):
             proj_x_solver = jnp.concatenate(solns)
             assert tree_allclose(proj_x[i, :], proj_x_solver)
 
-        _test_dproj_finite_diffs(_soc_projector, keyfunc, dim=total_dim, num_batches=num_batches)
+        _test_dproj_finite_diffs(_soc_projector, keyfunc, dim=total_dim, num_batches=num_batches, soc_dims=dims)
 
 
 def test_soc_projector_simple(getkey):
@@ -355,7 +369,8 @@ def test_product_projector(getkey):
                                                proj_x_nn,
                                                proj_x_soc])
             assert tree_allclose(proj_x, proj_x_handmade)
-            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=0, min_abs=1e-3)
+            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=0, min_abs=1e-3,
+                                     soc_dims=soc_dims)
 
             # --- batched ---
             x = jr.normal(getkey(), (num_batches, total_dim))
@@ -367,7 +382,8 @@ def test_product_projector(getkey):
                                                proj_x_nn,
                                                proj_x_soc], axis=-1)
             assert tree_allclose(proj_x, proj_x_handmade)
-            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=num_batches, min_abs=1e-3)
+            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=num_batches, min_abs=1e-3,
+                                     soc_dims=soc_dims)
 
 
 def test_in_exp(getkey):

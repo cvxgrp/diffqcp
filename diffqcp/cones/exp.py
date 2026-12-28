@@ -27,7 +27,7 @@ CONE_THRESH = 1e-6
 
 if jax.config.jax_enable_x64:
     EXP_CONE_INF_VALUE = math.sqrt(EXP_CONE_INF_VALUE)
-    CONE_THRESH = 0.001
+    CONE_THRESH = 1e-8
 
 
 def _is_finite(x: Float[Array, " "]) -> bool:

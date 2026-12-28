@@ -406,6 +406,22 @@ def test_in_exp_dual(getkey):
         assert not in_exp_dual(vec)
 
 
+def test_exp_jacobian_just_outside_cone():
+    """Points about 1e-4 outside the cone must not be treated as inside it, where
+    the Jacobian is the identity. The dual point is a failure CI drew at random."""
+    cases = [(False, [1.0, 1.0, np.e - 1e-4]),
+             (True, [-0.09476837, 0.36483343, 0.00064155])]
+    h = 1e-6
+    for onto_dual, point in cases:
+        projector = ExponentialConeProjector(1, onto_dual=onto_dual)
+        x = jnp.array(point)
+        _, J = projector(x)
+        J_fd = jnp.stack([(projector(x + h * e)[0] - projector(x - h * e)[0]) / (2 * h)
+                          for e in jnp.eye(3)], axis=1)
+        assert not jnp.allclose(J_fd, jnp.eye(3), atol=1e-2)
+        assert jnp.allclose(J.jacobians[0], J_fd, atol=1e-6)
+
+
 def test_proj_exp_scs(getkey):
     """test values ported from scs/test/problems/test_exp_cone.h
     """

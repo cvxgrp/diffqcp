@@ -1,19 +1,38 @@
-from typing import Callable
+from collections.abc import Callable, Sequence
 
-import numpy as np
 import cvxpy as cvx
-from jax import vmap, jit
 import equinox as eqx
 import jax.numpy as jnp
 import jax.random as jr
+import numpy as np
+from jax import jit, vmap
 
 import diffqcp.cones.canonical as cone_lib
-from diffqcp.cones.exp import in_exp, in_exp_dual, ExponentialConeProjector
+from diffqcp.cones.exp import ExponentialConeProjector, in_exp, in_exp_dual
+
 from .helpers import tree_allclose
 
+
+def _push_off_soc_boundary(x, soc_dims: Sequence[int], margin: float = 1e-3):
+    """Move each cone's `t` so that `|t|` is at least `margin` from `||z||`."""
+    start = x.shape[-1] - sum(soc_dims)
+    for dim in soc_dims:
+        t = x[..., start]
+        gap = jnp.abs(t) - jnp.linalg.norm(x[..., start + 1:start + dim], axis=-1)
+        x = x.at[..., start].add(margin * jnp.sign(t) * jnp.sign(gap))
+        start += dim
+    return x
+
+
 def _test_dproj_finite_diffs(
-    projection_func: Callable, key_func, dim: int, num_batches: int = 0
+    projection_func: Callable, key_func, dim: int, num_batches: int = 0, min_abs: float = 0.0,
+    soc_dims: Sequence[int] = ()
 ):
+    """FD check of `dproj`. `min_abs` pushes every entry of `x` at least that far
+    from zero, for cones whose kink is at a coordinate equal to zero (nonnegative
+    orthant): with a 1e-5 step, an entry within ~1e-5 of zero makes the step
+    cross the kink and the check fail spuriously. `soc_dims` does the same for
+    second-order cones laid out at the end of `x`, whose kink is `|t| = ||z||`."""
     if num_batches > 0:
         x = jr.normal(key_func(), (num_batches, dim))
         dx = jr.normal(key_func(), (num_batches, dim))
@@ -25,18 +44,20 @@ def _test_dproj_finite_diffs(
         x = jr.normal(key_func(), dim)
         dx = jr.normal(key_func(), dim)
         _projector = jit(projection_func)
+    x = x + min_abs * jnp.sign(x)
+    x = _push_off_soc_boundary(x, soc_dims)
 
     dx = 1e-5 * dx
 
     proj_x, dproj_x = _projector(x)
     proj_x_plus_dx, _ = _projector(x + dx)
-    
-    dproj_x_fd = proj_x_plus_dx - proj_x    
+
+    dproj_x_fd = proj_x_plus_dx - proj_x
     dproj_x_dx = dproj_x.mv(dx)
     assert dproj_x_dx is not None
     assert dproj_x_fd is not None
     assert tree_allclose(dproj_x_dx, dproj_x_fd)
-    
+
 
 def test_zero_projector(getkey):
     n = 100
@@ -49,9 +70,9 @@ def test_zero_projector(getkey):
         batched_zero_projector = jit(vmap(_zero_projector))
 
         for _ in range(15):
-            
+
             x = jr.normal(getkey(), n)
-            
+
             proj_x, _ = zero_projector(x)
             truth = jnp.zeros_like(x) if not dual else x
             assert tree_allclose(truth, proj_x)
@@ -79,13 +100,13 @@ def test_nonnegative_projector(getkey):
         proj_x, _ = nn_projector(x)
         truth = jnp.maximum(x, 0)
         assert tree_allclose(truth, proj_x)
-        _test_dproj_finite_diffs(nn_projector, getkey, dim=n, num_batches=0)
-        
+        _test_dproj_finite_diffs(nn_projector, getkey, dim=n, num_batches=0, min_abs=1e-3)
+
         x = jr.normal(getkey(), (num_batches, n))
         proj_x, _ = batched_nn_projector(x)
         truth = jnp.maximum(x, 0)
         assert tree_allclose(truth, proj_x)
-        _test_dproj_finite_diffs(_nn_projector, getkey, dim=n, num_batches=10)
+        _test_dproj_finite_diffs(_nn_projector, getkey, dim=n, num_batches=10, min_abs=1e-3)
 
 
 def _proj_soc_via_cvxpy(x: np.ndarray) -> np.ndarray:
@@ -110,10 +131,10 @@ def test_soc_private_projector(getkey):
         x_jnp = jr.normal(getkey(), n)
         x_np = np.array(x_jnp)
         proj_x_solver = jnp.array(_proj_soc_via_cvxpy(x_np))
-        
+
         proj_x, _ = soc_projector(x_jnp)
         assert tree_allclose(proj_x, proj_x_solver)
-        _test_dproj_finite_diffs(soc_projector, getkey, dim=n, num_batches=0)
+        _test_dproj_finite_diffs(soc_projector, getkey, dim=n, num_batches=0, soc_dims=[n])
 
         # --- batched ---
         x_jnp = jr.normal(getkey(), (num_batches, n))
@@ -123,7 +144,7 @@ def test_soc_private_projector(getkey):
             proj_x_solver = jnp.array(_proj_soc_via_cvxpy(x_np[i, :]))
             assert tree_allclose(proj_x[i, :], proj_x_solver)
 
-        _test_dproj_finite_diffs(_soc_projector, getkey, dim=n, num_batches=num_batches)
+        _test_dproj_finite_diffs(_soc_projector, getkey, dim=n, num_batches=num_batches, soc_dims=[n])
 
 
 def _test_soc_projector(dims, num_batches, keyfunc):
@@ -132,7 +153,7 @@ def _test_soc_projector(dims, num_batches, keyfunc):
     _soc_projector = cone_lib.SecondOrderConeProjector(dims=dims)
     soc_projector = eqx.filter_jit(_soc_projector)
     batched_soc_projector = eqx.filter_jit(eqx.filter_vmap(_soc_projector))
-    
+
     for _ in range(15):
 
         x_jnp = jr.normal(keyfunc(), total_dim)
@@ -146,7 +167,7 @@ def _test_soc_projector(dims, num_batches, keyfunc):
         proj_x_solver = jnp.concatenate(solns)
         proj_x, _ = soc_projector(x_jnp)
         assert tree_allclose(proj_x, proj_x_solver)
-        _test_dproj_finite_diffs(soc_projector, keyfunc, dim=total_dim, num_batches=0)
+        _test_dproj_finite_diffs(soc_projector, keyfunc, dim=total_dim, num_batches=0, soc_dims=dims)
 
         # --- batched ---
         x_jnp = jr.normal(keyfunc(), (num_batches, total_dim))
@@ -162,7 +183,7 @@ def _test_soc_projector(dims, num_batches, keyfunc):
             proj_x_solver = jnp.concatenate(solns)
             assert tree_allclose(proj_x[i, :], proj_x_solver)
 
-        _test_dproj_finite_diffs(_soc_projector, keyfunc, dim=total_dim, num_batches=num_batches)
+        _test_dproj_finite_diffs(_soc_projector, keyfunc, dim=total_dim, num_batches=num_batches, soc_dims=dims)
 
 
 def test_soc_projector_simple(getkey):
@@ -205,7 +226,7 @@ def _test_psd_projector(sizes, num_batches, keyfunc):
     _psd_projector = cone_lib.PSDConeProjector(sizes=sizes)
     psd_projector = eqx.filter_jit(_psd_projector)
     batched_psd_projector = eqx.filter_jit(eqx.filter_vmap(_psd_projector))
-    
+
     for _ in range(10):
         x_jnp = jr.normal(keyfunc(), total_size)
         x_np = np.array(x_jnp)
@@ -327,7 +348,7 @@ def test_product_projector(getkey):
     _soc_projector = cone_lib.SecondOrderConeProjector(dims=soc_dims)
     soc_projector = eqx.filter_jit(_soc_projector)
     batched_soc_projector = eqx.filter_jit(eqx.filter_vmap(_soc_projector))
-    
+
     for dual in [True, False]:
 
         _zero_projector = cone_lib.ZeroConeProjector(onto_dual=dual)
@@ -337,7 +358,7 @@ def test_product_projector(getkey):
         _cone_projector = cone_lib.ProductConeProjector(cones, onto_dual=dual)
         cone_projector = eqx.filter_jit(_cone_projector)
         batched_cone_projector = eqx.filter_jit(eqx.filter_vmap(_cone_projector))
-    
+
         for _ in range(15):
             x = jr.normal(getkey(), total_dim)
             proj_x, _ = cone_projector(x)
@@ -348,7 +369,8 @@ def test_product_projector(getkey):
                                                proj_x_nn,
                                                proj_x_soc])
             assert tree_allclose(proj_x, proj_x_handmade)
-            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=0)
+            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=0, min_abs=1e-3,
+                                     soc_dims=soc_dims)
 
             # --- batched ---
             x = jr.normal(getkey(), (num_batches, total_dim))
@@ -360,7 +382,8 @@ def test_product_projector(getkey):
                                                proj_x_nn,
                                                proj_x_soc], axis=-1)
             assert tree_allclose(proj_x, proj_x_handmade)
-            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=num_batches)
+            _test_dproj_finite_diffs(cone_projector, getkey, dim=total_dim, num_batches=num_batches, min_abs=1e-3,
+                                     soc_dims=soc_dims)
 
 
 def test_in_exp(getkey):
@@ -382,7 +405,23 @@ def test_in_exp_dual(getkey):
         arr = jnp.array(vec)
         assert not in_exp_dual(vec)
 
-    
+
+def test_exp_jacobian_just_outside_cone():
+    """Points about 1e-4 outside the cone must not be treated as inside it, where
+    the Jacobian is the identity. The dual point is a failure CI drew at random."""
+    cases = [(False, [1.0, 1.0, np.e - 1e-4]),
+             (True, [-0.09476837, 0.36483343, 0.00064155])]
+    h = 1e-6
+    for onto_dual, point in cases:
+        projector = ExponentialConeProjector(1, onto_dual=onto_dual)
+        x = jnp.array(point)
+        _, J = projector(x)
+        J_fd = jnp.stack([(projector(x + h * e)[0] - projector(x - h * e)[0]) / (2 * h)
+                          for e in jnp.eye(3)], axis=1)
+        assert not jnp.allclose(J_fd, jnp.eye(3), atol=1e-2)
+        assert jnp.allclose(J.jacobians[0], J_fd, atol=1e-6)
+
+
 def test_proj_exp_scs(getkey):
     """test values ported from scs/test/problems/test_exp_cone.h
     """
@@ -392,9 +431,9 @@ def test_proj_exp_scs(getkey):
           jnp.array([1.3282585, -0.43277314, 1.7468072]),
           jnp.array([0.67905585, 0.14814832, 1.04294573]),
           jnp.array([0.50210027, 0.12314491, -1.77568921])]
-    
+
     num_cones = len(vs)
-    
+
     vp_true = [jnp.array([0.8899428, 1.94041881, 3.06957226]),
                jnp.array([-0.02001571, 0.8709169, 0.85112944]),
                jnp.array([-1.17415616, 0.9567094, 0.280399]),
@@ -407,7 +446,7 @@ def test_proj_exp_scs(getkey):
                jnp.array([-0.02277033, -0.12164823, 1.75085347]),
                jnp.array([-0., 0.14814832, 1.04294573]),
                jnp.array([-0., 0.12314491, -0.])]
-    
+
     primal_projector = ExponentialConeProjector(1, onto_dual=False)
     dual_projector = ExponentialConeProjector(1, onto_dual=True)
 
@@ -415,7 +454,7 @@ def test_proj_exp_scs(getkey):
     from diffcp.cones import parse_cone_dict_cpp
     cones = [("ep", 1)]
     cones = parse_cone_dict_cpp(cones)
-    
+
     for i in range(len(vs)):
         print(f"=== trial {i} ===")
         v = vs[i]

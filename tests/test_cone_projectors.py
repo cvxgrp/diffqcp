@@ -26,13 +26,14 @@ def _push_off_soc_boundary(x, soc_dims: Sequence[int], margin: float = 1e-3):
 
 def _test_dproj_finite_diffs(
     projection_func: Callable, key_func, dim: int, num_batches: int = 0, min_abs: float = 0.0,
-    soc_dims: Sequence[int] = ()
+    soc_dims: Sequence[int] = (), atol: float = 1e-8
 ):
     """FD check of `dproj`. `min_abs` pushes every entry of `x` at least that far
     from zero, for cones whose kink is at a coordinate equal to zero (nonnegative
     orthant): with a 1e-5 step, an entry within ~1e-5 of zero makes the step
     cross the kink and the check fail spuriously. `soc_dims` does the same for
-    second-order cones laid out at the end of `x`, whose kink is `|t| = ||z||`."""
+    second-order cones laid out at the end of `x`, whose kink is `|t| = ||z||`.
+    `atol` must not be tighter than the accuracy of the projection itself."""
     if num_batches > 0:
         x = jr.normal(key_func(), (num_batches, dim))
         dx = jr.normal(key_func(), (num_batches, dim))
@@ -56,7 +57,7 @@ def _test_dproj_finite_diffs(
     dproj_x_dx = dproj_x.mv(dx)
     assert dproj_x_dx is not None
     assert dproj_x_fd is not None
-    assert tree_allclose(dproj_x_dx, dproj_x_fd)
+    assert tree_allclose(dproj_x_dx, dproj_x_fd, atol=atol)
 
 
 def test_zero_projector(getkey):
@@ -433,6 +434,7 @@ def test_proj_exp_scs(getkey):
           jnp.array([0.50210027, 0.12314491, -1.77568921])]
 
     num_cones = len(vs)
+    atol = 1e-7  # the projection accepts points within 1e-8 of optimal
 
     vp_true = [jnp.array([0.8899428, 1.94041881, 3.06957226]),
                jnp.array([-0.02001571, 0.8709169, 0.85112944]),
@@ -462,7 +464,7 @@ def test_proj_exp_scs(getkey):
         vd, Jd = jit(dual_projector)(v)
         assert jnp.allclose(vp, vp_true[i])
         assert jnp.allclose(vd, vd_true[i])
-        _test_dproj_finite_diffs(primal_projector, getkey, dim=3)
+        _test_dproj_finite_diffs(primal_projector, getkey, dim=3, atol=atol)
         J_diffcp = _diffcp.dprojection(np.array(v), cones, False)
         e1, e2, e3 = np.array([1., 0., 0.]), np.array([0., 1., 0.]), np.array([0., 0., 1.])
         col1 = J_diffcp.matvec(e1)
@@ -476,7 +478,7 @@ def test_proj_exp_scs(getkey):
         col3 = J_diffcp.matvec(e3)
         J_materialized_diffcp = np.column_stack([col1, col2, col3])
         assert np.allclose(J_materialized_diffcp, np.array(Jd.jacobians[0, ...]))
-        _test_dproj_finite_diffs(dual_projector, getkey, dim=3)
+        _test_dproj_finite_diffs(dual_projector, getkey, dim=3, atol=atol)
 
     # Now test batched
     vps, _ = vmap(primal_projector)(jnp.array(vs))
@@ -499,5 +501,5 @@ def test_proj_exp_scs(getkey):
 
     assert jnp.allclose(vps, vp_true)
     assert jnp.allclose(vds, vd_true)
-    _test_dproj_finite_diffs(primal_projector, getkey, dim=3*num_cones)
-    _test_dproj_finite_diffs(dual_projector, getkey, dim=3*num_cones)
+    _test_dproj_finite_diffs(primal_projector, getkey, dim=3*num_cones, atol=atol)
+    _test_dproj_finite_diffs(dual_projector, getkey, dim=3*num_cones, atol=atol)

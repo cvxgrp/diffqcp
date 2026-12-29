@@ -29,9 +29,9 @@ commits for bisection and inspection.)
 | 2.5| Existing-test cleanup               | done        |
 | 2.6| diffcp oracle + correctness fixes   | done        |
 | 3  | Cones cleanup                       | done (partial; see below) |
-| 4  | Unify CPU/GPU problem data          | pending     |
+| 4  | Unify CPU/GPU problem data          | bug fixes done; merge needs your call |
 | 5  | Solver dispatch as typed strategy   | done (ahead of 3, 4) |
-| 6  | Batching over problem data          | pending     |
+| 6  | Batching over problem data          | contract done; internal cleanup deferred |
 | 7  | Sparse F + direct-solve diagnosis   | pending     |
 | 8  | `cvxpylayers` interface             | pending     |
 | 9  | `cvxcp` extraction                  | pending     |
@@ -231,11 +231,31 @@ against central finite differences (with SOC/PSD as controls, ~1e-10) found:
   batched operators are applied (callers would `vmap` over `mv` instead of
   passing 2D inputs), so it belongs with the batching contract.
 
-**Wave 4 — Unify CPU/GPU problem data.** One final `QCPStructure` (or two
-sharing only an `AbstractVar` interface, with all init in finals — no
-`obj_matrix_init` on the ABC). One `ObjMatrix` type. Bury BCOO/BCSR choice
-as strategy or one-time conversion at construction. Delete
-`QCPStructureLayers` and `ConstrMatrixCPU` stubs (or implement properly).
+**Wave 4 — Unify CPU/GPU problem data (bug fixes done; merge is a proposal).**
+Done:
+- `ObjMatrixCPU/GPU.in_structure` returned `None` (`pass`); now returns the
+  stored structure (marked static). Both now have `as_matrix`, as do `_DuQ` /
+  `_DuQAdjoint`.
+- `ObjMatrixCPU.diag` annotated as the dense array it is (was `BCOO`).
+- Removed the `QCPStructureLayers` stub and its export: its `__init__` never
+  set `n`/`m`/`N`, so it could not be constructed. (cvxpylayers imports only
+  `DeviceQCP` and `QCPStructureGPU`.)
+- `problem_data.py` is now type-checked; `qcp.py` stays excluded (25 errors,
+  mostly the optional GPU imports and BCOO/BCSR unions the merge would remove).
+- The `P_diag_mask` jit issue was already fixed with the autodiff entry point.
+
+**Proposal: the merge (not done; it changes the public API).** One
+`QCPStructure` built from (P, A, cones) in either BCOO or BCSR, storing both
+the COO (row, col) indices and the CSR (indices, indptr) once at
+construction, plus a `P_storage: "upper" | "full"` flag; one `QCP` class whose
+`jvp`/`vjp` pick the BCOO or BCSR adjoint by that flag. `HostQCP`,
+`DeviceQCP`, `QCPStructureCPU` and `QCPStructureGPU` would remain as thin
+constructors for compatibility (cvxpylayers' CuClarabel interface uses
+`DeviceQCP(P, A, q, b, x, y, s, QCPStructureGPU(P, A, cones))` and
+`.vjp(dx, dy, ds)`). `differentiable_solution` already shows the shape this
+takes. Decide: (a) whether to keep both storage conventions for P or
+standardize on one, (b) whether the old names stay as aliases or are
+deprecated.
 
 **Wave 5 — Solver strategy + gauge fixing (done; landed before Waves 3/4).**
 - `diffqcp/solvers.py`: `AbstractDerivativeSolver` with `LSMRSolver`
@@ -270,9 +290,20 @@ as strategy or one-time conversion at construction. Delete
 - Deferred: sparse augmented system for cuDSS (Wave 7); exposing solver
   diagnostics (residual, degeneracy flag) to callers.
 
-**Wave 6 — Batching.** Explicit batching contract; primarily `eqx.filter_vmap`
-over the unbatched class. Drop ad-hoc `ndim`-dispatch in operator `mv`.
-Tests covering batched jvp/vjp consistency vs. per-instance loops.
+**Wave 6 — Batching (contract done; internal cleanup deferred).**
+- The contract is `vmap` at the boundary: (a) many perturbations of one
+  problem, `vmap` over `qcp.jvp` / `qcp.vjp` inputs; (b) many problems with
+  one sparsity pattern, `vmap` over the `data` and `solution` arguments of
+  `differentiable_solution` (structure shared, not batched). Both already
+  worked; `tests/test_batching.py` now pins them (batched vs. looped, both
+  solvers, QP and SDP; agreement ~1e-11). README documents it.
+- Not done: deleting the `jnp.ndim` dispatch inside the cone Jacobian
+  operators. With this contract nothing inside diffqcp needs it any more, but
+  `test_cone_projectors.py` still exercises the old "call `mv` on 2D input
+  outside `vmap`" behaviour, and external callers may rely on it. Removing it
+  is a small, separate, API-visible change.
+- Upstream note: equinox emits `jax.core.mapped_aval` deprecation warnings
+  under `vmap` (harmless today; watch on the next JAX upgrade).
 
 **Wave 7 — Sparse F + direct-solve.** `bench/` harness reporting condition
 number / residual / gradient norm across solvers on fixed problems. Use it

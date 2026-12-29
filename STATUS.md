@@ -152,6 +152,64 @@ code immediately found real bugs:
   diffqcp's system matches diffcp/FD to ~1e-8, but LSMR at the hard-coded
   1e-8 tolerances stops 1e-4..1e-3 short. Wave 5 removes the xfails.
 
+**Fix — CPU VJP `dP` off-diagonals (done).** `HostQCP.vjp` returned, for
+each stored upper-triangular entry of `P`, the gradient with respect to a
+single entry of the symmetric matrix; the stored value u_ij (i != j) stands
+for both P_ij and P_ji, so its gradient is twice that. Every QP fixture had a
+diagonal P (CVXPY canonicalizes `sum_squares` with auxiliary variables), so
+the adjoint test never saw it; on a dense-P QP the identity was off by 4e-3
+and holds to 5e-12 after the fix. Added `generate_dense_qp` and a
+`DeviceQCP` adjoint test (full symmetric P, symmetric perturbations; that
+path was already correct).
+
+**QP finite-difference oracle (done).** `tests/test_qp_finite_differences.py`
+covers what diffcp cannot (P != 0): JVPs on a dense-P QP and the portfolio
+QP vs. central differences of tightly solved Clarabel re-solves, under both
+solvers, at 1e-6 relative. This pays down Wave 2's deferred `test_jvp_fd.py`
+for QPs.
+
+**`jax.grad` entry point (done).** `diffqcp/autodiff.py`:
+- `differentiable_solution(data, solution, structure, solver=None)`: an
+  `eqx.filter_custom_vjp` that returns `(x, y, s)` unchanged and applies
+  `vjp` on the backward pass. `data = (P_values, A_values, q, b)` in the
+  structure's sparsity order, so gradients come back as values too.
+- `make_differentiable(solve, structure)`: wraps any JAX-callable solver
+  (e.g. Clarabel via `jax.pure_callback`), applying `stop_gradient` to its
+  inputs (JAX otherwise tries to differentiate the callback and fails).
+- Works under `jit` for both `QCPStructureCPU` and `QCPStructureGPU`. That
+  required replacing `QCPStructureCPU.form_obj`'s boolean-mask indexing
+  (`P_diag_mask`, a tracer under `jit`) with precomputed integer positions:
+  the `eqx.partition` workaround Wave 2.5 noted, fixed ahead of Wave 4.
+- `tests/test_autodiff.py`: grad == vjp; end-to-end jit(grad) through a
+  real Clarabel solve vs. central differences of the loss; GPU structure on
+  CPU agrees with the CPU path.
+- Note: Clarabel at ~1e-13 tolerances can end in `InsufficientProgress` at a
+  poor point (complementarity 4e-3 on a dense QP); default tolerances are
+  more reliable for fixtures.
+
+**Fix — exponential and power cones (done).** Checking every cone Jacobian
+against central finite differences (with SOC/PSD as controls, ~1e-10) found:
+- **Power cone, four bugs** (power-cone derivatives were wrong essentially
+  everywhere; on an end-to-end power-cone problem the JVP was 77-98% off):
+  - dual projection sign: `PowerConeProjector` returned -v + Pi_K(-v) instead
+    of v + Pi_K(-v). This is the path diffqcp always takes (Pi_{K*}(y - s)
+    with CVXPY's positive alphas). Projection error ~3x the input.
+  - `_proj_dproj`: `gy` used alpha instead of 1 - alpha, and `J[0, 1]` used
+    (1 - alpha)^2 instead of alpha (1 - alpha). Both invisible at alpha = 0.5.
+  - `_in_polar_cone` added the (1 - a)^(1 - a) factor instead of multiplying;
+    ~10% of points in the polar cone fell through to the root-finding branch,
+    whose Jacobian was garbage (errors ~1e10).
+- **Exponential cone:** points whose projection is (0, 0, t) (a
+  positive-measure region with small r > 0 next to a large negative s) made
+  the general Jacobian formula divide 0/0: NaN for ~0.5-3% of random points.
+  Now handled as the s = 0 face. Remaining disagreements (~0.1%) are genuine
+  kinks or FD noise from the projection's 1e-8 internal tolerance.
+- Tests: FD Jacobian checks for exp (both duals, plus the face) and pow
+  (5 alpha sets x both duals), a dual power projection test (the previous
+  one was commented out), and an end-to-end power-cone JVP vs. SCS finite
+  differences (Clarabel's exp/pow solutions are only ~1e-6 accurate, too
+  coarse for this). All fail on the old code.
+
 **Wave 3 — Cones cleanup.** Land per-cone file split cleanly: every projector
 final + correct `__check_init__`; replace `jnp.ndim` dispatch in operator
 `mv` with 1D implementations called via `eqx.filter_vmap` at the boundary;

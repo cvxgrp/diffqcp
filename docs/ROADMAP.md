@@ -106,8 +106,23 @@ https://claude.ai/code/artifact/46705f4e-d9f2-49ba-a14d-b6a3be600188
 - [ ] **Q9. How diffqcp reaches CVXPYlayers users on CPU.** Upstream a
   Clarabel + diffqcp backend (fixing (c) along the way), or ship a thin layer
   wrapper in diffqcp (E6)?
-- [ ] **Q10. GPU results.** Run `bash scripts/gpu_check.sh` on the work GPU
-  and send back `gpu_results.tar.gz`; then compare with the CPU benchmark (E14).
+- [x] **Q10. GPU results.** Done on 2026-12-28 on a rented A100 (40 GB), at
+  commit `dad2346` with lineax 0.1.0, jax 0.8.2 and nvmath-python 0.8.0. Data:
+  `experiments/results/derivative_benchmark_gpu_*`, and the CPU baseline from
+  the same machine (8 cores) in `derivative_benchmark_gpu_host_cpu_*`.
+  - Correctness: `DeviceQCP` on the GPU matches `HostQCP` on the CPU for all
+    four solve methods, `nvmath-direct` included, on a dense-P QP, an SDP and
+    a simplex least-squares problem (JVP <= 4e-13, VJP <= 9e-10 relative).
+    All six learning curves end within 1% of the CPU loss (logistic with
+    `HostQCP` is the furthest off, at 0.6%). Tests: 150 passed, 1 failed on a
+    tolerance that was too tight (`test_grad_matches_vjp`, since loosened).
+  - Reduced LU is again the fastest exact diffqcp method: 12-22 ms at the
+    largest sizes it runs on (N = 1801-3001), 7-10x faster than on the CPU.
+    `nvmath-direct` is as accurate but slower than reduced LU everywhere.
+  - LSMR is slower on the GPU for small problems (up to 12x at N ~ 121) and
+    2-10x faster at the XL sizes, except the power-cone one (no change).
+  - Accuracy matches the CPU. LSMR raises from cond(F') ~ 1e6 on both (Q2).
+  - Not covered: Moreau on CUDA (E15).
 
 ## 3. PR plan: landing the branch on `main`
 
@@ -257,9 +272,14 @@ verified. Sizes: S (< 1 h), M (a session), L (several sessions).
 - [ ] **R6. `cvxcp` extraction** (Goal 3 in `STATUS.md`): the cones
   submodule as a standalone library.
 
-### Waiting on you
+### GPU follow-ups
 
-- [ ] **E14. GPU run (Q10).** `git checkout claude/compassionate-gauss-87v0j0 &&
-  bash scripts/gpu_check.sh` (optional `DIFFQCP_GPU_BENCH_CPU_BASELINE=1`);
-  send back `gpu_results.tar.gz`. A model can then compare it with the CPU
-  results and update section 2.
+- [x] **E14. GPU run (Q10).** Done; results under Q10. To repeat it on a CUDA 12
+  machine: `DIFFQCP_GPU_BENCH_CPU_BASELINE=1 bash scripts/gpu_check.sh`
+  (49 min on an A100, CPU baseline included).
+- [ ] **E15. Moreau on CUDA.** Every Moreau GPU solve in the benchmark raised
+  `NOT_FOUND: No FFI handler registered for moreau_solve_fwd on a platform
+  CUDA` (moreau-cuda12 0.4.1, jax 0.8.2), although
+  `moreau.device_available("cuda")` is true. Cause unknown. `gpu_checks.py`
+  now reports this as a FAIL; the original run printed "0 failed check(s)".
+  Needs a GPU. Size S.

@@ -12,8 +12,11 @@ Checks, all reported as PASS/FAIL lines in a plain-text report:
 4. Derivative benchmark: `experiments/derivative_benchmark.py` with
    `DeviceQCP` on the GPU (and Moreau on CUDA if available): accuracy and
    speed of every derivative solver vs. diffcp and Moreau, plus the
-   conditioning sweep. Writes JSON + PNG to the results directory for
-   comparison with `experiments/results/derivative_benchmark_*` (CPU).
+   conditioning sweep. A method that raises on any benchmark problem, or on
+   every point of the conditioning sweep, is a FAIL (the benchmark script
+   itself records such errors and exits 0). Writes JSON + PNG to the results
+   directory for comparison with `experiments/results/derivative_benchmark_*`
+   (CPU).
    With DIFFQCP_GPU_BENCH_CPU_BASELINE=1 it also runs the CPU (`HostQCP`)
    benchmark on the same machine, for a same-hardware CPU-vs-GPU comparison.
 
@@ -21,6 +24,7 @@ Usage: python scripts/gpu_checks.py [report_path] [results_dir]
 """
 from __future__ import annotations
 
+import json
 import os
 import platform
 import subprocess
@@ -275,15 +279,37 @@ def derivative_benchmark(results_dir: str) -> None:
         ok_run = _bench(run_args, env, f"{base}_run.log", f"benchmark {tag} run")
         ok_cond = _bench(["conditioning", f"{base}_conditioning.json"], env, f"{base}_conditioning.log",
                          f"benchmark {tag} conditioning sweep")
+        if ok_run:
+            _check_methods(f"benchmark {tag} run", f"{base}_run.json", allow_partial=False)
+        if ok_cond:
+            # LSMR is known to fail at the worst-conditioned points, so only a method that never works is a FAIL.
+            _check_methods(f"benchmark {tag} conditioning sweep", f"{base}_conditioning.json", allow_partial=True)
         if ok_run and ok_cond:
             _bench(["report", f"{base}_run.json", f"{base}_conditioning.json", f"{base}.png"], env,
                    f"{base}_report.log", f"benchmark {tag} figure")
             _summarize(f"{base}_run.json")
 
 
-def _summarize(run_json: str) -> None:
-    import json
+def _check_methods(name: str, path: str, allow_partial: bool) -> None:
+    """One PASS/FAIL line per method that recorded an error in a benchmark JSON, or one PASS line if none did."""
+    with open(path) as f:
+        rows = json.load(f)
+    errors: dict[str, list[str]] = {}
+    attempts: dict[str, int] = {}
+    for r in rows:
+        for method, m in r["methods"].items():
+            attempts[method] = attempts.get(method, 0) + 1
+            if "error" in m:
+                errors.setdefault(method, []).append(m["error"])
+    if not errors:
+        check(f"{name}, all methods ran", True, f"{len(attempts)} methods, {len(rows)} problems")
+    for method, errs in errors.items():
+        ok = allow_partial and len(errs) < attempts[method]
+        first = errs[0].splitlines()[0][:200] if errs[0] else "(no message)"
+        check(f"{name}, {method}", ok, f"raised on {len(errs)}/{attempts[method]} problems; first: {first}")
 
+
+def _summarize(run_json: str) -> None:
     with open(run_json) as f:
         rows = json.load(f)
     for r in rows:

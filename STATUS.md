@@ -153,7 +153,7 @@ CVXPY → cvxpylayers → diffqcp → gradient.
 
 ## Items from the original brief not yet assigned to a wave
 
-From `docs/original-brief.md`; fold into a wave or drop explicitly.
+Fold into a wave or drop explicitly.
 
 - Batched `jvp`/`vjp` over inputs for a single problem (test that this works
   today, independent of Wave 6's batching over problem data).
@@ -186,9 +186,8 @@ From `docs/original-brief.md`; fold into a wave or drop explicitly.
 
 - `main` — clean baseline.
 - `feature/maintenance-and-hygiene` — parked. Holds an in-flight per-cone file
-  split + cvxcp scaffold (mostly empty stubs; not runnable). Its planning notes
-  now live in `docs/original-brief.md` and `docs/patterns.md`, so the branch
-  can be archived once Wave 3 has used its file layout as a sketch.
+  split + cvxcp scaffold (mostly empty stubs; not runnable) and the original
+  planning notes, which stay there rather than on `main`.
 - `productionization` — long-running integration branch carrying all wave
   commits. Single PR off this branch lands at the end.
 
